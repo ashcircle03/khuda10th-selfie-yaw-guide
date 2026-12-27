@@ -1,0 +1,49 @@
+{
+  "model_version": "yaw_ranker_pose_only_v2",
+  "seed": 42,
+  "best_epoch": 1,
+  "best_val_loss": 0.69289,
+  "trainable_params": 133,
+  "person_counts": {
+    "train": 85,
+    "val": 18,
+    "test": 18
+  },
+  "person_leakage": 0,
+  "pair_counts": {
+    "train": 801,
+    "val": 181,
+    "test": 195
+  },
+  "val_sym": {
+    "acc": 0.5294,
+    "correct": 9.0,
+    "total": 17,
+    "loss": 0.69315,
+    "wilson_lo": 0.3096,
+    "wilson_hi": 0.7384
+  },
+  "test_vlm": {
+    "acc": 0.7391,
+    "correct": 34.0,
+    "total": 46,
+    "loss": 0.69303,
+    "wilson_lo": 0.5974,
+    "wilson_hi": 0.844
+  },
+  "test_sym": {
+    "acc": 0.5,
+    "correct": 6.0,
+    "total": 12,
+    "loss": 0.69315,
+    "wilson_lo": 0.2538,
+    "wilson_hi": 0.7462
+  },
+  "curve_stats": {
+    "evaluated_identities": 28.0,
+    "flip_equiv_rate": 1.0,
+    "non_frontal_rate": 0.0,
+    "left_ratio": 0.0,
+    "right_ratio": 0.0
+  }
+}

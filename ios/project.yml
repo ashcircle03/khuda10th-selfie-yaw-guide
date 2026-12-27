@@ -1,0 +1,33 @@
+name: SelfieYawGuide
+options:
+  bundleIdPrefix: kr.ac.khu.khuda
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+configFiles:
+  Debug: Secrets.xcconfig
+  Release: Secrets.xcconfig
+targets:
+  SelfieYawGuide:
+    type: application
+    platform: iOS
+    sources:
+      - path: SelfieYawGuide
+      - path: ../configs/canonical_v1.json
+        buildPhase: resources
+    settings:
+      base:
+        INFOPLIST_FILE: SelfieYawGuide/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: kr.ac.khu.khuda.SelfieYawGuide
+        CODE_SIGN_STYLE: Automatic
+  SelfieYawGuideTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SelfieYawGuideTests
+      - path: ../tests/fixtures/canonical_v1_golden.json
+        buildPhase: resources
+    dependencies:
+      - target: SelfieYawGuide

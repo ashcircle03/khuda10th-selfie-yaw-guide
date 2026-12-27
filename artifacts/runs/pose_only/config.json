@@ -1,0 +1,11 @@
+{
+  "model_version": "yaw_ranker_pose_only_v2",
+  "mode": "pose_only",
+  "backbone_id": "google/siglip-base-patch16-224",
+  "image_size": 224,
+  "embed_dim": 768,
+  "head_hidden_dim": 32,
+  "dropout": 0.3,
+  "freeze_backbone": true,
+  "temperature": 1.0
+}

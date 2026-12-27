@@ -1,0 +1,10 @@
+{
+  "week0_gate_report_id": "unverified_dev",
+  "val_sym_acc": 0.5294,
+  "test_vlm_acc": 0.7391,
+  "test_human_acc": null,
+  "flip_equiv_rate": 1.0,
+  "non_frontal_rate": 0.0,
+  "left_ratio": 0.0,
+  "right_ratio": 0.0
+}

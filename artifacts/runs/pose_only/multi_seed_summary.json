@@ -1,0 +1,11 @@
+{
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "test_vlm_acc_mean": 0.7246,
+  "test_vlm_acc_std": 0.0285,
+  "test_sym_acc_mean": 0.5,
+  "test_sym_acc_std": 0.034
+}
