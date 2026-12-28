@@ -123,21 +123,42 @@ def verify_gate(
         human_majority[pid] = "A" if counts["A"] > counts["B"] else "B"
 
     vlm_map: dict[str, float] = {}
+    vlm_norm_map: dict[tuple[str, str, str], float] = {}
     with vlm_preds_jsonl.open("r", encoding="utf-8") as f:
         for line in f:
             if not line.strip():
                 continue
             obj = json.loads(line)
-            vlm_map[obj["pair_id"]] = float(obj["y_soft"])
+            y_val = float(obj["y_soft"])
+            vlm_map[obj["pair_id"]] = y_val
+            if "identity_id" in obj and "img_a" in obj and "img_b" in obj:
+                pid_name = str(obj["identity_id"])
+                na = Path(str(obj["img_a"])).name
+                nb = Path(str(obj["img_b"])).name
+                vlm_norm_map[(pid_name, na, nb)] = y_val
+                vlm_norm_map[(pid_name, nb, na)] = 1.0 - y_val
+
+    pair_rows_by_id: dict[str, dict[str, str]] = {}
+    with pairs_csv.open("r", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            pair_rows_by_id[row["pair_id"]] = row
 
     matched = 0
     vlm_ties = 0
     evaluated = 0
     for pid, gt in human_majority.items():
-        if pid not in vlm_map:
+        y: float | None = vlm_map.get(pid)
+        if y is None and pid in pair_rows_by_id:
+            pr = pair_rows_by_id[pid]
+            key = (
+                str(pr.get("identity_id", "")),
+                Path(str(pr.get("img_a", ""))).name,
+                Path(str(pr.get("img_b", ""))).name,
+            )
+            y = vlm_norm_map.get(key)
+        if y is None:
             continue
         evaluated += 1
-        y = vlm_map[pid]
         if abs(y - 0.5) < 1e-6:
             vlm_ties += 1
             continue

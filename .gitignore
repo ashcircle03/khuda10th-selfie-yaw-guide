@@ -15,6 +15,9 @@ ios/Secrets.xcconfig
 ios/.build/
 ios/*.xcodeproj/
 .DS_Store
+web_vote/public/images/
+web_vote/.firebase/
+web_vote/public/firebase-config.js
 /comprehension_report.md
 /concepts_brief.md
 /critic_report.md

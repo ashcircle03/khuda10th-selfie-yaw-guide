@@ -1,0 +1,130 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: votes
+// Document ID: {raterUid}_{pairId}
+// Fields:
+//   - pairId: string (required, immutable, 3..64 chars, matches ^london_[a-zA-Z0-9_]+$)
+//   - batch: string (required, immutable, 'pilot' | 'main')
+//   - raterUid: string (required, immutable, equals request.auth.uid)
+//   - raterName: string (required, 1..30 chars, nickname only - no email/PII)
+//   - choiceRaw: string (required, 'A' | 'B' | 'tie')
+//   - choiceCanonical: string (required, 'left_cheek' | 'right_cheek' | 'tie')
+//   - aSide: string (required, 'left_cheek' | 'right_cheek')
+//   - facingDir: string (required, 'left' | 'right')
+//   - elapsedMs: number (required, 0..3600000)
+//   - teamCode: string (required, immutable, exact team access code)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - updatedAt: timestamp (required, == request.time on create and update)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.raterUid;
+    }
+
+    function uidUnchanged() {
+      return request.resource.data.raterUid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return request.resource.data.raterUid == resource.data.raterUid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+             request.resource.data[field].size() >= minLen &&
+             request.resource.data[field].size() <= maxLen;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Domain Validator (called on BOTH create and update)
+    function isValidVote(data) {
+      let allowed = [
+        'pairId',
+        'batch',
+        'raterUid',
+        'raterName',
+        'choiceRaw',
+        'choiceCanonical',
+        'aSide',
+        'facingDir',
+        'elapsedMs',
+        'teamCode',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+             hasRequiredFields(allowed) &&
+             validStringLength('pairId', 3, 64) &&
+             data.pairId.matches('^london_[a-zA-Z0-9_]+$') &&
+             data.batch in ['pilot', 'main'] &&
+             validStringLength('raterUid', 1, 128) &&
+             validStringLength('raterName', 1, 30) &&
+             data.choiceRaw in ['A', 'B', 'tie'] &&
+             data.choiceCanonical in ['left_cheek', 'right_cheek', 'tie'] &&
+             data.aSide in ['left_cheek', 'right_cheek'] &&
+             data.facingDir in ['left', 'right'] &&
+             data.elapsedMs is number &&
+             data.elapsedMs >= 0 &&
+             data.elapsedMs <= 3600000 &&
+             data.teamCode is string &&
+             data.teamCode == 'khuda2026' &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    match /votes/{voteId} {
+      // Each anonymous rater can read only their own votes (resume + backup).
+      // Supports query: where('raterUid', '==', request.auth.uid).
+      allow read: if isDocOwner();
+
+      allow create: if isAuthenticated() &&
+                       voteId == request.auth.uid + '_' + request.resource.data.pairId &&
+                       uidUnchanged() &&
+                       isValidVote(request.resource.data) &&
+                       request.resource.data.createdAt == request.time &&
+                       request.resource.data.updatedAt == request.time;
+
+      allow update: if isDocOwner() &&
+                       voteId == request.auth.uid + '_' + request.resource.data.pairId &&
+                       uidNotModified() &&
+                       isValidVote(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['pairId', 'batch', 'raterUid', 'teamCode', 'createdAt']) &&
+                       request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // Default deny for everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
