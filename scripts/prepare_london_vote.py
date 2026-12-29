@@ -368,7 +368,10 @@ def main() -> None:
     yaws_all_r = [float(p["yaw_right_cheek"]) for p in valid_pairs]
     total_img_bytes = sum(f.stat().st_size for f in images_out.glob("*.jpg"))
     print("\n=== LONDON SET PREP SUMMARY ===")
-    print(f"valid_pairs: {len(valid_pairs)} (pilot={manifest['pilot_count']}, main={manifest['main_count']})")
+    print(
+        f"valid_pairs: {len(valid_pairs)} "
+        f"(pilot={manifest['pilot_count']}, main={manifest['main_count']})"
+    )
     print(f"unique_persons: {len(person_ids)}")
     print(f"dropped: {dict(dropped_reasons)}")
     print(f"filename_vs_yaw: {dict(file_vs_yaw_stats)}")
@@ -384,7 +387,8 @@ def main() -> None:
         f"v2_winner_counts: left_cheek={preds_doc['v2_left_cheek_count']}, "
         f"right_cheek={preds_doc['v2_right_cheek_count']}"
     )
-    print(f"public_images_total: {total_img_bytes / 1e6:.2f} MB ({len(list(images_out.glob('*.jpg')))} files)")
+    n_imgs = len(list(images_out.glob("*.jpg")))
+    print(f"public_images_total: {total_img_bytes / 1e6:.2f} MB ({n_imgs} files)")
     print(f"manifest: {manifest_path}")
     print(f"preds_key: {args.out_preds}")
 

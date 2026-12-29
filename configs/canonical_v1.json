@@ -5,10 +5,11 @@
   "yaw_sign_convention": "negative_left_face_exposed",
   "left_yaw_max_deg": -5.0,
   "right_yaw_min_deg": 5.0,
-  "backbone_id": "google/siglip-base-patch16-224",
+  "backbone_id": "facebook/dinov2-base",
+  "crop_mode": "blazeface_135",
   "image_size": 224,
   "crop_margin": 1.35,
-  "head_hidden_dim": 32,
+  "head_hidden_dim": 0,
   "scan_bucket_edges_deg": [
     -32.5, -27.5, -22.5, -17.5, -12.5, -7.5, -2.5,
     2.5, 7.5, 12.5, 17.5, 22.5, 27.5, 32.5
@@ -33,5 +34,5 @@
   "gaussian_sigma_deg": 5.0,
   "curve_grid_step_deg": 2.5,
   "symmetric_yaw_threshold_deg": 5.0,
-  "min_raw_side_margin": 0.05
+  "min_raw_side_margin": 0.065
 }

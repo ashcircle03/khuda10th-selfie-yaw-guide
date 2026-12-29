@@ -9,6 +9,7 @@ artifacts/*
 !artifacts/runs/
 !artifacts/runs/**
 !artifacts/bench_results.json
+!artifacts/bench_results_v3.json
 /data/
 /models/
 ios/Secrets.xcconfig

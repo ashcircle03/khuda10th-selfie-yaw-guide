@@ -141,3 +141,43 @@ def test_privacy_and_limits_413_zero_temp_files_and_no_pii_logs(
         "total_ms",
         "http_status",
     }
+
+
+def test_image_only_predictor_and_unknown_backbone_error(
+    canonical_config: CanonicalConfig,
+    sample_scan_payload: tuple[dict[str, object], dict[str, bytes]],
+) -> None:
+    import pytest
+
+    from shared.features.face_crop import FaceBox, FaceCropper
+    from shared.model.siamese_ranker import YawSiameseRanker, build_backbone
+    from shared.schemas.api_v1 import RankerConfig
+    from tests.conftest import DeterministicMockBackbone
+
+    with pytest.raises(ValueError, match="Unsupported backbone_type"):
+        build_backbone("unknown_bb", "foo/bar")
+
+    cfg = RankerConfig(
+        model_version="v3_image_only_api_test",
+        mode="image_only",
+        embed_dim=16,
+        head_hidden_dim=0,
+    )
+    model = YawSiameseRanker(config=cfg, backbone=DeterministicMockBackbone(embed_dim=16))
+
+    class _FullBoxBackend:
+        def detect_largest_face(self, rgb_image):
+            h, w = rgb_image.shape[:2]
+            return FaceBox(x=0, y=0, w=w, h=h)
+
+    cropper = FaceCropper(backend=_FullBoxBackend(), crop_margin=1.0, image_size=224)
+    predictor = YawInferencePredictor(model=model, cropper=cropper, config=canonical_config)
+    app = create_app(predictor=predictor, config=canonical_config, api_key="")
+    client = TestClient(app)
+
+    meta, imgs = sample_scan_payload
+    resp = client.post("/api/v1/sessions/analyze", files=_build_files(meta, imgs))
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["model_version"] == "v3_image_only_api_test"
+    assert body["better_side"] in ("left", "right", "symmetric")

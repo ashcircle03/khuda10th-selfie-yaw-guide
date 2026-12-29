@@ -1,8 +1,10 @@
 # iPhone `ARKit` 포즈 가이드와 딥러닝 기반 왼얼사/오얼사 판정 및 최적 좌우 셀카 각도(`Yaw*`) 시스템
 
 *   **Author:** ashcircle03
-*   **Status:** Proposed (EGM Reviewed)
-*   **Date:** 2026-12-27
+*   **Status:** Updated to v3 (`DINOv2-base` + `SCUT-FBP5500` promoted, Aurora Job `138031`)
+*   **Date:** 2026-12-29
+
+> **v3 실증 업데이트 (2026-12-29, Aurora Job `138031`)**: London Set 15명 블라인드 투표(1,662표) 검증 결과, 초기 `v2`(`HDTF + Qwen2.5-VL-7B`)는 `pilot 50` `25/48 (52.1%, r=-0.039)`, `all 202` `95/181 (52.5%, r=-0.019)`에 머물렀으며 교사 `Qwen2.5-VL-7B` 자체도 직접 평가에서 `43.8%`(원본) / `45.8%`(시선 정렬)로 우연 이하였다. 이에 따라 프로덕션 기본 모델을 포즈 지름길 없는 `image_only` 구조적 Flip 대칭 **`DINOv2-base` + `SCUT-FBP5500` Ridge 헤드(`blazeface_135`, `7.5 KB`)**로 승격했고(`configs/canonical_v1.json`, `CanonicalContracts.swift` 동기화), Zero-Shot London **`pilot 33/48 (68.75%, r=+0.3785)`**, **`pilot ≥70%` `16/19 (84.21%)`**, **`all 113/181 (62.43%, r=+0.2450)`**, RTX 3090 `server_p95=97.0ms`, `flip_equiv_diff=0.0°`, `BIWI` 보정 `min_raw_side_margin=0.065`를 확인했다. (한계: `McNemar p=0.082` on `n=181`, `BIWI` 전·후반 일관성 `53.3%`, `32B` 미실행, `MEBeauty`/`K-Face` 대기 중)
 
 --------------------------------------------------------------------------------
 

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
+from typing import Any
 
 import cv2
 import numpy as np
 import torch
 
-from shared.features.face_crop import FaceCropper
 from shared.model.siamese_ranker import YawSiameseRanker, rgb_numpy_batch_to_tensor
 from shared.schemas.api_v1 import (
     AnalyzeRequestMetadata,
@@ -39,7 +39,7 @@ class YawInferencePredictor:
     def __init__(
         self,
         model: YawSiameseRanker,
-        cropper: FaceCropper,
+        cropper: Any,
         config: CanonicalConfig,
         device: torch.device | str = "cpu",
     ) -> None:

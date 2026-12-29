@@ -62,7 +62,11 @@ def load_votes(path: Path) -> list[dict[str, object]]:
                     for k, v in fields.items():
                         for tk in ("stringValue", "integerValue", "doubleValue", "timestampValue"):
                             if tk in v:
-                                row[k] = float(v[tk]) if tk in ("integerValue", "doubleValue") else v[tk]
+                                row[k] = (
+                                    float(v[tk])
+                                    if tk in ("integerValue", "doubleValue")
+                                    else v[tk]
+                                )
                                 break
                     if row:
                         records.append(row)

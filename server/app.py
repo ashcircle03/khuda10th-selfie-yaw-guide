@@ -21,7 +21,7 @@ from server.predictor import (
     InsufficientValidFramesError,
     YawInferencePredictor,
 )
-from shared.features.face_crop import FaceCropper
+from shared.features.face_crop import build_cropper
 from shared.model.siamese_ranker import YawSiameseRanker
 from shared.schemas.api_v1 import (
     AnalyzeRequestMetadata,
@@ -184,9 +184,10 @@ def create_app(
             else:
                 device = "cpu"
             model = YawSiameseRanker.load_artifact(artifact_dir, device=device)
-            cropper = FaceCropper(
+            cropper = build_cropper(
+                crop_mode=model.config.crop_mode,
+                image_size=model.config.image_size,
                 crop_margin=canonical.crop_margin,
-                image_size=canonical.image_size,
             )
             app.state.predictor = YawInferencePredictor(
                 model=model,

@@ -25,6 +25,7 @@ class CanonicalConfig(BaseModel):
     right_yaw_min_deg: float = 5.0
 
     backbone_id: str = "google/siglip-base-patch16-224"
+    crop_mode: str = "blazeface_135"
     image_size: int = 224
     crop_margin: float = 1.35
     head_hidden_dim: int = 32
@@ -122,8 +123,15 @@ class AnalyzeResponse(BaseModel):
 
 class RankerConfig(BaseModel):
     model_version: str = "yaw_ranker_v1"
-    mode: Literal["image_yaw", "pose_only"] = "image_yaw"
+    mode: Literal["image_yaw", "pose_only", "image_only"] = "image_yaw"
+    backbone_type: Literal["siglip", "clip", "dinov2"] = "siglip"
     backbone_id: str = "google/siglip-base-patch16-224"
+    crop_mode: Literal[
+        "blazeface_135",
+        "aligned_160",
+        "aligned_160_masked",
+        "aligned_160_lumnorm",
+    ] = "blazeface_135"
     image_size: int = 224
     embed_dim: int = 768
     head_hidden_dim: int = 32

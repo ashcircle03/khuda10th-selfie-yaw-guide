@@ -5,11 +5,18 @@
 2. `ScanView`를 실행하고 고개를 **오른쪽으로 돌려 왼쪽 뺨(왼얼사)이 보이게 했을 때** 상단 `Yaw` 값이 **음수(`-θ`)**, 정면 직립 시 `|Roll| < 5°`인지 확인.
 
 ## 2. Aurora 학습 완료 모델 기반 서버 기동 및 HTTPS 연결 체크
-* **검증 완료 아티팩트**:
-  * Aurora: `/ceph_data/pjw031003/khuda10th/results/latest_phase1.tar.gz` (`phase1-results-137655.tar.gz`와 동일, 5.1 MB)
-  * 로컬: `artifacts/runs/v1/{weights.pt,config.json,metrics.json,metrics_detailed.json,multi_seed_summary.json,eval_report.md}` + `artifacts/models/blaze_face_short_range.tflite`
-* **기준 성능 (RTX 3090, Job `137655`, `person_leakage=0`, 3-seed)**:
-  * `test_vlm_acc=0.9130 ± 0.0000` (42/46), `test_sym_acc=0.9167 ± 0.0000` (11/12; `pose_only=0.5000 ± 0.0340`), `flip_equiv_rate=1.0000`
+* **현재 승격 아티팩트 (`v3`, Job `138031`)**:
+  * Aurora: `/ceph_data/pjw031003/khuda10th/results/v3-experiments-138031.tar.gz`
+  * 로컬: `artifacts/runs/v3/{weights.pt,config.json}` (`7.5 KB` 선형 Ridge 헤드, `facebook/dinov2-base`, `blazeface_135`) + `artifacts/models/blaze_face_short_range.tflite`
+  * `configs/canonical_v1.json` 및 `ios/SelfieYawGuide/Models/CanonicalContracts.swift`: `backbone_id="facebook/dinov2-base"`, `crop_mode="blazeface_135"`, `head_hidden_dim=0`, `min_raw_side_margin=0.065`
+* **v3 기준 성능 (London Set 15명 블라인드 투표 Zero-Shot + RTX 3090 벤치)**:
+  * `pilot 50`: **`33/48 = 68.75%`** (`r=+0.3785`, 95% CI `[54.7%, 80.1%]`) / 합의 ≥70%: **`16/19 = 84.21%`**
+  * `all 202`: **`113/181 = 62.43%`** (`r=+0.2450`, 95% CI `[55.2%, 69.2%]`)
+  * `server_p50=95.0ms`, **`server_p95=97.0ms`**, `e2e_p95=100.4ms` (8 프레임, `flip_equiv_diff=0.0°`)
+  * 로컬 실행 시: `RANKER_ARTIFACT_DIR=artifacts/runs/v3 MEDIAPIPE_DETECTOR_MODEL_PATH=artifacts/models/blaze_face_short_range.tflite API_KEY=demo-secret uvicorn server.app:app --host 0.0.0.0 --port 8000 --workers 1`
+* **이전 보관 아티팩트 (`v2`, Job `137655`, `person_leakage=0`, 3-seed)**:
+  * Aurora: `/ceph_data/pjw031003/khuda10th/results/latest_phase1.tar.gz` (`phase1-results-137655.tar.gz`, 5.1 MB)
+  * 로컬: `artifacts/runs/v1/` (London `pilot 50`: `25/48 = 52.1%`, `all 202`: `95/181 = 52.5%`)
   * `server_p50=107.0ms`, `server_p95=109.0ms`, `e2e_p95=113.2ms` (10 프레임, 102 KB, `flip_equiv_diff=0.0°`)
 
 ```bash

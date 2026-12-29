@@ -19,7 +19,7 @@ import torch
 from PIL import Image
 
 from server.predictor import YawInferencePredictor
-from shared.features.face_crop import FaceCropper, MediaPipeTasksFaceDetector
+from shared.features.face_crop import FaceCropper, MediaPipeTasksFaceDetector, build_cropper
 from shared.model.siamese_ranker import YawSiameseRanker
 from shared.schemas.api_v1 import AnalyzeRequestMetadata, CanonicalConfig, FrameMetadata
 
@@ -108,6 +108,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Verify trained ranker + real FastAPI latency.")
     parser.add_argument("--artifact-dir", type=Path, required=True)
     parser.add_argument("--detector-model", type=Path, required=True)
+    parser.add_argument("--landmarker-model", type=Path, default=None)
     parser.add_argument("--splits", type=Path, required=True)
     parser.add_argument("--out-json", type=Path, required=True)
     parser.add_argument("--port", type=int, default=18080)
@@ -119,12 +120,21 @@ def main() -> None:
     config = CanonicalConfig.load()
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = YawSiameseRanker.load_artifact(args.artifact_dir, device=device)
-    cropper = FaceCropper(
+    cropper = build_cropper(
+        crop_mode=model.config.crop_mode,
+        image_size=model.config.image_size,
+        crop_margin=config.crop_margin,
+        detector_model_path=args.detector_model,
+        landmarker_model_path=args.landmarker_model,
+    )
+    det_cropper = FaceCropper(
         backend=MediaPipeTasksFaceDetector(args.detector_model),
         crop_margin=config.crop_margin,
         image_size=config.image_size,
     )
-    pid, frames_meta, orig_imgs, flip_imgs = _select_sample_identity(args.splits, cropper, config)
+    pid, frames_meta, orig_imgs, flip_imgs = _select_sample_identity(
+        args.splits, det_cropper, config
+    )
 
     predictor = YawInferencePredictor(model=model, cropper=cropper, config=config, device=device)
     meta_orig = AnalyzeRequestMetadata(
@@ -158,6 +168,8 @@ def main() -> None:
     env = dict(os.environ)
     env["RANKER_ARTIFACT_DIR"] = str(args.artifact_dir.resolve())
     env["MEDIAPIPE_DETECTOR_MODEL_PATH"] = str(args.detector_model.resolve())
+    if args.landmarker_model is not None:
+        env["MEDIAPIPE_LANDMARKER_MODEL_PATH"] = str(args.landmarker_model.resolve())
     env["API_KEY"] = args.api_key
 
     base_url = f"http://127.0.0.1:{args.port}"

@@ -13,7 +13,31 @@
 
 * `artifacts/`: Aurora 4× RTX 3090 학습 완료 모델 번들(`runs/v1`, `runs/pose_only`), `splits.json`, `pairs_labeled.jsonl`, `bench_results.json`, MediaPipe 모델, 샘플 크롭
 
-## Aurora Phase 1 v2 실측 결과 (Job `137655`, 4× RTX 3090, `aurora-g1`, `00:23:52`)
+## 현재 승격 모델 — v3 (`DINOv2-base` + `SCUT-FBP5500`, Job `138031`)
+
+`v2` (`HDTF + Qwen2.5-VL-7B`)가 실제 사람 블라인드 투표(London Set, 15명 / 1,662표)에서 `52.1%`에 머문 원인을 분해하고, **사람 매력도 평점(`SCUT-FBP5500`, `gated=False`) + `image_only` 구조적 Flip 대칭 Ridge 헤드(`7.5 KB`)**로 교체했습니다.
+
+| 지표 (London Set 완전 Zero-Shot, 15명 투표) | `v2` (`SigLIP-B/16` + HDTF/VLM-7B) | **`v3` (`DINOv2-base` + SCUT-FBP5500)** | 비고 |
+|---|---:|---:|---|
+| **파일럿 50쌍 정확도** (15표/쌍) | `25/48` (`52.1%`) | **`33/48` (`68.8%`)** | 95% CI `[54.7%, 80.1%]`, 반분 상한 `67.7%` |
+| **파일럿 50쌍 Pearson `r`** | `-0.0387` | **`+0.3785`** | 반분 상한 `r=0.3890`, McNemar `p=0.134` |
+| **파일럿 합의 ≥70%** (19쌍) | `10/19` (`52.6%`) | **`16/19` (`84.2%`)** | McNemar `p=0.070` |
+| **파일럿 합의 ≥80%** (4쌍) | `3/4` (`75.0%`) | **`4/4` (`100.0%`)** | `r=+0.7456` |
+| **전체 202쌍 정확도** (동률 21 제외) | `95/181` (`52.5%`) | **`113/181` (`62.4%`)** | 95% CI `[55.2%, 69.2%]`, McNemar `p=0.082` |
+| **무표정 / 미소 정확도** | `51.6%` / `53.4%` | **`63.4%` / `61.4%`** | 인물 내 상관 `r=+0.5003` |
+| **각도 지름길 `corr(diff, \|yL\|-\|yR\|)`** | `-0.4677` | **`+0.1715`** | 포즈 입력 완전 제거 |
+| **밝기 편향 `corr(diff, lum_diff)`** | `-0.1853` | **`+0.1095`** | 완화 |
+| **Flip 등변성 / RTX 3090 `server_p95`** | `0.0°` / `109.0 ms` | **`0.0°` / `97.0 ms`** | `RD_Radio38_000`, 8프레임, 30회 |
+
+* **주요 Ablation 결과 (Aurora Job `138031`, `aurora-g1`, `01:00:37`, 26개 모델 Zero-Shot 비교)**:
+  * **VLM 교사 직접 진단 (`Qwen2.5-VL-7B`, London pilot 50)**: 원본 `21/48 (43.8%, r=-0.111)`, 시선 정렬 `22/48 (45.8%, r=-0.104)` → 7B VLM 대리 라벨 자체가 우연 이하임을 실증.
+  * **백본 비교**: `DINOv2-base` (`68.8%, r=+0.379, all 62.4%`) > `CLIP-L/14` (`SCUT r=0.940, pilot 62.5%, all 56.9%`) > `SigLIP-B/16` (`60.4%, all 59.7%`) / `SigLIP-SO400M-384` (`56.3%, all 61.9%`).
+  * **크롭 비교**: 타이트한 `blazeface_135`가 느슨한 `aligned_160`(`1.6×`)보다 전 백본에서 우세. (`clip_l14`에서는 배경/머리카락 마스킹 `aligned_160_masked`가 `54.2% → 64.6%`로 크게 상승)
+  * **광각(`±45°`) 검증 (`BIWI`, 20 시퀀스)**: `non_frontal=0.95`, `left=0.35`, `right=0.40`, `flip_equiv_max_diff=0.0`, 보정된 `min_raw_side_margin=0.065`.
+* **아직 남은 한계**: `McNemar p`는 표본수 제한으로 `0.082` (`n=181`) / `0.134` (`n=48`); `Qwen2.5-VL-32B`는 `aurora-g1` 여유 NVMe 부족(40G)으로 미실행; `BIWI` 전·후반 일관성 `8/15 (53.3%)`; `MEBeauty`·`K-Face` 미연동.
+* **로컬 아티팩트**: 승격 모델 `artifacts/runs/v3/` (`facebook/dinov2-base`, `blazeface_135`, `7.5 KB` 선형 Ridge 헤드), 벤치마크 `artifacts/bench_results_v3.json`. *(기존 `v2`는 `artifacts/runs/v1/`에 보관)*
+
+## Aurora Phase 1 v2 실측 결과 (참고 보관, Job `137655`, 4× RTX 3090, `aurora-g1`, `00:23:52`)
 
 * **누수 방지 & 크롭 일원화**: `canonical_person_id` 기준 **인물 중복 0건 (`person_leakage=0`)**, Phase 1 학습과 Phase 2 서빙 모두 `blaze_face_short_range.tflite` 크롭 사용
 * **데이터셋**: `global-optima-research/HDTF` (450개 영상) → **유효 영상 161개 / 고유 인물 121명 / 1,041 크롭** (`persons: train=85, val=18, test=18`)

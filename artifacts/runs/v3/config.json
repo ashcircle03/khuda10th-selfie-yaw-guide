@@ -1,0 +1,13 @@
+{
+  "model_version": "v3_dinov2_b_blazeface_135_ridge_train3300",
+  "mode": "image_only",
+  "backbone_type": "dinov2",
+  "backbone_id": "facebook/dinov2-base",
+  "crop_mode": "blazeface_135",
+  "image_size": 224,
+  "embed_dim": 1536,
+  "head_hidden_dim": 0,
+  "dropout": 0.0,
+  "freeze_backbone": true,
+  "temperature": 1.0
+}

@@ -9,6 +9,7 @@ public struct CanonicalConfig: Codable, Equatable, Sendable {
     public let leftYawMaxDeg: Double
     public let rightYawMinDeg: Double
     public let backboneId: String
+    public let cropMode: String
     public let imageSize: Int
     public let cropMargin: Double
     public let headHiddenDim: Int
@@ -33,6 +34,7 @@ public struct CanonicalConfig: Codable, Equatable, Sendable {
     public let gaussianSigmaDeg: Double
     public let curveGridStepDeg: Double
     public let symmetricYawThresholdDeg: Double
+    public let minRawSideMargin: Double
 
     public static func load(from url: URL) throws -> CanonicalConfig {
         let data = try Data(contentsOf: url)
@@ -53,10 +55,11 @@ public struct CanonicalConfig: Codable, Equatable, Sendable {
             yawSignConvention: "negative_left_face_exposed",
             leftYawMaxDeg: -5.0,
             rightYawMinDeg: 5.0,
-            backboneId: "google/siglip-base-patch16-224",
+            backboneId: "facebook/dinov2-base",
+            cropMode: "blazeface_135",
             imageSize: 224,
             cropMargin: 1.35,
-            headHiddenDim: 32,
+            headHiddenDim: 0,
             scanBucketEdgesDeg: [-32.5, -27.5, -22.5, -17.5, -12.5, -7.5, -2.5, 2.5, 7.5, 12.5, 17.5, 22.5, 27.5, 32.5],
             minLeftFrames: 3,
             minRightFrames: 3,
@@ -77,7 +80,8 @@ public struct CanonicalConfig: Codable, Equatable, Sendable {
             guideCooldownSec: 2.0,
             gaussianSigmaDeg: 5.0,
             curveGridStepDeg: 2.5,
-            symmetricYawThresholdDeg: 5.0
+            symmetricYawThresholdDeg: 5.0,
+            minRawSideMargin: 0.065
         )
     }
 }

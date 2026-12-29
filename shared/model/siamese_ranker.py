@@ -32,7 +32,7 @@ class SigLIPBackbone(nn.Module):
         super().__init__()
         from transformers import SiglipVisionModel
 
-        self.vision_model = SiglipVisionModel.from_pretrained(backbone_id)
+        self.vision_model = SiglipVisionModel.from_pretrained(backbone_id, use_safetensors=True)
         self.embed_dim = int(self.vision_model.config.hidden_size)
         if freeze:
             for p in self.vision_model.parameters():
@@ -45,6 +45,93 @@ class SigLIPBackbone(nn.Module):
         out = self.vision_model(pixel_values=pixel_values)
         feats = out.pooler_output
         return F.normalize(feats, p=2, dim=-1)
+
+
+class CLIPBackbone(nn.Module):
+    """Frozen (by default) CLIP vision encoder with projection (e.g. LAION ViT-B/16)."""
+
+    def __init__(
+        self,
+        backbone_id: str = "openai/clip-vit-large-patch14",
+        freeze: bool = True,
+    ) -> None:
+        super().__init__()
+        from transformers import CLIPVisionModelWithProjection
+
+        self.vision_model = CLIPVisionModelWithProjection.from_pretrained(
+            backbone_id, use_safetensors=True
+        )
+        self.embed_dim = int(self.vision_model.config.projection_dim)
+        self.register_buffer(
+            "_mean",
+            torch.tensor([0.48145466, 0.4578275, 0.40821073]).view(1, 3, 1, 1),
+            persistent=False,
+        )
+        self.register_buffer(
+            "_std",
+            torch.tensor([0.26862954, 0.26130258, 0.27577711]).view(1, 3, 1, 1),
+            persistent=False,
+        )
+        if freeze:
+            for p in self.vision_model.parameters():
+                p.requires_grad = False
+            self.vision_model.eval()
+
+    def encode_images(self, images_rgb_01: torch.Tensor) -> torch.Tensor:
+        dev, dt = images_rgb_01.device, images_rgb_01.dtype
+        mean = self._mean.to(device=dev, dtype=dt)
+        std = self._std.to(device=dev, dtype=dt)
+        pixel_values = (images_rgb_01 - mean) / std
+        out = self.vision_model(pixel_values=pixel_values)
+        feats = out.image_embeds
+        return F.normalize(feats, p=2, dim=-1)
+
+
+class DINOv2Backbone(nn.Module):
+    """Frozen (by default) DINOv2 ViT returning L2-normalized [CLS, patch_mean]."""
+
+    def __init__(self, backbone_id: str = "facebook/dinov2-base", freeze: bool = True) -> None:
+        super().__init__()
+        from transformers import AutoModel
+
+        self.vision_model = AutoModel.from_pretrained(backbone_id, use_safetensors=True)
+        self.embed_dim = int(self.vision_model.config.hidden_size) * 2
+        self.register_buffer(
+            "_mean",
+            torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1),
+            persistent=False,
+        )
+        self.register_buffer(
+            "_std",
+            torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1),
+            persistent=False,
+        )
+        if freeze:
+            for p in self.vision_model.parameters():
+                p.requires_grad = False
+            self.vision_model.eval()
+
+    def encode_images(self, images_rgb_01: torch.Tensor) -> torch.Tensor:
+        dev, dt = images_rgb_01.device, images_rgb_01.dtype
+        mean = self._mean.to(device=dev, dtype=dt)
+        std = self._std.to(device=dev, dtype=dt)
+        pixel_values = (images_rgb_01 - mean) / std
+        out = self.vision_model(pixel_values=pixel_values)
+        tokens = out.last_hidden_state
+        cls_tok = tokens[:, 0]
+        patch_mean = tokens[:, 1:].mean(dim=1)
+        feats = torch.cat([cls_tok, patch_mean], dim=-1)
+        return F.normalize(feats, p=2, dim=-1)
+
+
+def build_backbone(backbone_type: str, backbone_id: str, freeze: bool = True) -> nn.Module:
+    if backbone_type == "siglip":
+        return SigLIPBackbone(backbone_id=backbone_id, freeze=freeze)
+    if backbone_type == "clip":
+        return CLIPBackbone(backbone_id=backbone_id, freeze=freeze)
+    if backbone_type == "dinov2":
+        return DINOv2Backbone(backbone_id=backbone_id, freeze=freeze)
+    raise ValueError(f"Unsupported backbone_type: {backbone_type}")
 
 
 def encode_pose_features(yaws_deg: torch.Tensor) -> torch.Tensor:
@@ -73,23 +160,35 @@ class YawSiameseRanker(nn.Module):
         self.config = config
         self.backbone = backbone
 
-        in_dim = 2 if config.mode == "pose_only" else config.embed_dim + 2
-        self.head = nn.Sequential(
-            nn.LayerNorm(in_dim),
-            nn.Linear(in_dim, config.head_hidden_dim),
-            nn.GELU(),
-            nn.Dropout(config.dropout),
-            nn.Linear(config.head_hidden_dim, 1),
-        )
+        if config.mode == "pose_only":
+            in_dim = 2
+        elif config.mode == "image_only":
+            in_dim = config.embed_dim
+        else:
+            in_dim = config.embed_dim + 2
+
+        if config.head_hidden_dim == 0:
+            self.head: nn.Module = nn.Linear(in_dim, 1)
+        else:
+            self.head = nn.Sequential(
+                nn.LayerNorm(in_dim),
+                nn.Linear(in_dim, config.head_hidden_dim),
+                nn.GELU(),
+                nn.Dropout(config.dropout),
+                nn.Linear(config.head_hidden_dim, 1),
+            )
 
     def _raw_score(self, emb: torch.Tensor | None, yaws_deg: torch.Tensor) -> torch.Tensor:
-        pose = encode_pose_features(yaws_deg)
         if self.config.mode == "pose_only":
-            x = pose
+            x = encode_pose_features(yaws_deg)
+        elif self.config.mode == "image_only":
+            if emb is None:
+                raise ValueError("Image embeddings are required when mode == 'image_only'")
+            x = emb
         else:
             if emb is None:
                 raise ValueError("Image embeddings are required when mode != 'pose_only'")
-            x = torch.cat([emb, pose], dim=-1)
+            x = torch.cat([emb, encode_pose_features(yaws_deg)], dim=-1)
         return self.head(x).squeeze(-1)
 
     def score_embeddings(
@@ -149,7 +248,8 @@ class YawSiameseRanker(nn.Module):
         )
         resolved_backbone = backbone
         if resolved_backbone is None and load_backbone and config.mode != "pose_only":
-            resolved_backbone = SigLIPBackbone(
+            resolved_backbone = build_backbone(
+                backbone_type=config.backbone_type,
                 backbone_id=config.backbone_id,
                 freeze=config.freeze_backbone,
             )

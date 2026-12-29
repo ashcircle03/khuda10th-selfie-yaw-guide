@@ -235,7 +235,11 @@ def compute_consistency_diagnostics(
     for thr in (0.5, 0.7, 0.8):
         matched = total = 0
         for p in pilot_preds:
-            cs = [c for c in by_pair[str(p["pair_id"])].values() if c in ("left_cheek", "right_cheek")]
+            cs = [
+                c
+                for c in by_pair[str(p["pair_id"])].values()
+                if c in ("left_cheek", "right_cheek")
+            ]
             if not cs:
                 continue
             c = Counter(cs)
@@ -302,7 +306,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Export London Set votes from Firestore.")
     parser.add_argument("--project-id", default=DEFAULT_PROJECT_ID)
     parser.add_argument("--preds", type=Path, default=ROOT / "artifacts" / "london_v2_preds.json")
-    parser.add_argument("--manifest", type=Path, default=ROOT / "web_vote" / "public" / "pairs.json")
+    parser.add_argument(
+        "--manifest", type=Path, default=ROOT / "web_vote" / "public" / "pairs.json"
+    )
     parser.add_argument(
         "--out-dir", type=Path, default=ROOT / "artifacts" / "london_votes_export"
     )
